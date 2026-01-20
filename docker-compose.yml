@@ -1,0 +1,43 @@
+version: "3.9"
+
+services:
+  bookingservice:
+    build:
+      context: ./BookingService
+      dockerfile: Dockerfile
+    container_name: booking_service
+    environment:
+      - AZURE_SERVICE_BUS_CONNECTION_STRING=${AZURE_SERVICE_BUS_CONNECTION_STRING}
+      - QUEUE_NAME=${QUEUE_NAME}
+      - AZURE_STORAGE_QUEUE_CONNECTION_STRING=${AZURE_STORAGE_QUEUE_CONNECTION_STRING}
+      - AZURE_STORAGE_QUEUE_NAME=${AZURE_STORAGE_QUEUE_NAME}
+      - PHOTOGRAPHER_SERVICE_URL=http://photographerservice:8000
+    ports:
+      - "8000:8000"  # внешний порт 8000 проброшен внутрь контейнера 8000
+    depends_on:
+      - photographerservice
+      - complaintservice
+
+  photographerservice:
+    build:
+      context: ./PhotographerService
+      dockerfile: Dockerfile
+    container_name: photographer_service
+    environment:
+      - AZURE_STORAGE_QUEUE_CONNECTION_STRING=${AZURE_STORAGE_QUEUE_CONNECTION_STRING}
+      - AZURE_STORAGE_QUEUE_NAME=${AZURE_STORAGE_QUEUE_NAME}
+    ports:
+      - "8001:8000"  # внешний порт 8001 проброшен внутрь контейнера 8000
+
+  complaintservice:
+    build:
+      context: ./ComplaintService
+      dockerfile: Dockerfile
+    container_name: complaint_service
+    environment:
+      - AZURE_SERVICE_BUS_CONNECTION_STRING=${AZURE_SERVICE_BUS_CONNECTION_STRING}
+      - QUEUE_NAME=${QUEUE_NAME}
+      - AZURE_STORAGE_QUEUE_CONNECTION_STRING=${AZURE_STORAGE_QUEUE_CONNECTION_STRING}
+      - AZURE_STORAGE_QUEUE_NAME=${AZURE_STORAGE_QUEUE_NAME}
+    ports:
+      - "8002:8000"  # внешний порт 8002 проброшен внутрь контейнера 8000
