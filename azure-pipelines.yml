@@ -20,6 +20,7 @@ stages:
   displayName: "CHECK IF CODE IS EXECUTABLE"
   jobs:
   - job: CHECK
+    displayName: "Check Python Syntax"
     steps:
     - task: UsePythonVersion@0
       inputs:
@@ -40,6 +41,7 @@ stages:
   condition: succeeded()
   jobs:
   - job: TESTS
+    displayName: "Run Pytest"
     steps:
     - task: UsePythonVersion@0
       inputs:
@@ -49,6 +51,7 @@ stages:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
         pip install pytest
+        export PYTHONPATH=$(Build.SourcesDirectory)
         pytest
       displayName: "RUN PYTEST"
 
@@ -61,6 +64,7 @@ stages:
   condition: succeeded()
   jobs:
   - job: DEPLOY_JOB
+    displayName: "Deploy to Azure Web App"
     steps:
     - task: UsePythonVersion@0
       inputs:
