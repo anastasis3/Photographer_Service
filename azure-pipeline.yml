@@ -1,0 +1,106 @@
+<<<<<<< HEAD
+# Docker
+# Build a Docker image
+# https://docs.microsoft.com/azure/devops/pipelines/languages/docker
+
+trigger:
+- main
+
+resources:
+- repo: self
+
+variables:
+  tag: '$(Build.BuildId)'
+
+stages:
+- stage: Build
+  displayName: Build image
+  jobs:
+  - job: Build
+    displayName: Build
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+    - task: Docker@2
+      displayName: Build an image
+      inputs:
+        command: build
+        dockerfile: '$(Build.SourcesDirectory)/BookingService/Dockerfile'
+        tags: |
+          $(tag)
+=======
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  PYTHON_VERSION: '3.11'
+  AZURE_SERVICE_CONNECTION: 'YOUR_AZURE_SERVICE_CONNECTION_NAME'
+  AZURE_WEBAPP_NAME: 'YOUR_WEBAPP_NAME'
+  PROJECT_FOLDER: 'PhotographerService'
+  STARTUP_FILE: 'main.py'
+
+stages:
+
+# ======================================
+# STAGE 1 — CHECK CODE EXECUTABILITY
+# ======================================
+- stage: CHECK_CODE
+  displayName: "CHECK IF CODE IS EXECUTABLE"
+  jobs:
+  - job: CHECK
+    steps:
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '$(PYTHON_VERSION)'
+
+    - script: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        python -m py_compile $(PROJECT_FOLDER)/$(STARTUP_FILE)
+      displayName: "CHECK PYTHON SYNTAX"
+
+# ======================================
+# STAGE 2 — RUN TESTS
+# ======================================
+- stage: RUN_TESTS
+  displayName: "RUN TESTS"
+  dependsOn: CHECK_CODE
+  condition: succeeded()
+  jobs:
+  - job: TESTS
+    steps:
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '$(PYTHON_VERSION)'
+
+    - script: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pytest
+        pytest
+      displayName: "RUN PYTEST"
+
+# ======================================
+# STAGE 3 — DEPLOY TO AZURE WEB APP
+# ======================================
+- stage: DEPLOY
+  displayName: "DEPLOY TO AZURE WEB APP"
+  dependsOn: RUN_TESTS
+  condition: succeeded()
+  jobs:
+  - job: DEPLOY_JOB
+    steps:
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '$(PYTHON_VERSION)'
+
+    - task: AzureWebApp@1
+      displayName: "DEPLOY TO AZURE"
+      inputs:
+        azureSubscription: $(AZURE_SERVICE_CONNECTION)
+        appName: $(AZURE_WEBAPP_NAME)
+        package: .
+>>>>>>> 9e8f656 (Initial commit)
