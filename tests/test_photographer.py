@@ -19,7 +19,7 @@ class FakeQueue:
         pass
 
 # =========================
-# Happy path test
+# Happy path test (UPDATE)
 # =========================
 @patch("PhotographerService.main.QueueClient.from_connection_string")
 def test_update_availability_happy_path(mock_queue_client):
@@ -38,7 +38,7 @@ def test_update_availability_happy_path(mock_queue_client):
     assert data["photographer"]["available"] is False
 
 # =========================
-# Bad scenario test
+# Bad scenario test (UPDATE)
 # =========================
 def test_update_availability_photographer_not_found():
     photographer_id = 99999
@@ -46,5 +46,45 @@ def test_update_availability_photographer_not_found():
 
     response = client.put(f"/photographers/{photographer_id}/availability", json=payload)
 
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Photographer not found"
+
+# =========================
+# NEW: Health check
+# =========================
+def test_health():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "PhotographerService is running"}
+
+# =========================
+# NEW: Get all photographers
+# =========================
+def test_get_all_photographers():
+    response = client.get("/photographers")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert isinstance(data, list)
+    assert len(data) >= 2
+
+# =========================
+# NEW: Get photographer OK
+# =========================
+def test_get_photographer_ok():
+    response = client.get("/photographers/1")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["id"] == 1
+    assert "name" in data
+    assert "available" in data
+    assert "rating" in data
+
+# =========================
+# NEW: Get photographer NOT FOUND
+# =========================
+def test_get_photographer_not_found():
+    response = client.get("/photographers/99999")
     assert response.status_code == 404
     assert response.json()["detail"] == "Photographer not found"
